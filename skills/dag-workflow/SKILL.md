@@ -60,7 +60,7 @@ Every name here exists on omp or in this pack; [references/omp-names.md](skill:/
 | --- | --- | --- |
 | coding (patch, feature, bugfix, refactor) | `programming`, `debugging`, `git-master`, `remove-ai-slops`; `task` and `sonic` agents; `ast_grep`, `ast_edit`, `lsp` tools | `task` nodes own each change and its proof; `sonic` nodes take strictly mechanical edits; production code and tests under `programming`; `debugging` for crashes, wrong output or hangs; `ast_grep` and `ast_edit` for syntax-shaped search and codemods; `git-master` on every commit node; `remove-ai-slops` to cut slop behind the existing tests |
 | research | `scout` agent; `web_search`, `read`, `grep` tools | `scout` nodes read and report, one per angle, and a review node checks each claim against its source |
-| design / UI | `frontend`, `visual-qa`, `programming`, `remove-ai-slops`, `git-master`; `task` agent; `browser` tool | `frontend` builds; `visual-qa` verifies every one of its conditions in full detail and owns the checklist; the `browser` tool drives the real page for QA; `programming` and `remove-ai-slops` guard the code |
+| design / UI | `frontend`, `visual-qa`, `programming`, `remove-ai-slops`, `git-master`; `task` agent; `browser` tool | `frontend` builds; `visual-qa` verifies the conditions the change touches and owns the checklist; the `browser` tool drives the real page for QA; `programming` and `remove-ai-slops` guard the code |
 | audit | `remove-ai-slops`, `frontend`, `visual-qa`, `programming`, `seo-html`; `scout` agent | the rule corpus is those skills' own rule sets, cited by id; collection and judging run as one DAG |
 | planning | `programming`, `remove-ai-slops`, plus the work type's own skill (`visual-qa` for design); `reviewer` agent | read `programming` and `remove-ai-slops` first so the plan carries real slop constraints and only the tests the requirement names; a `reviewer` node critiques a contested plan before the build |
 | review | `programming`, `remove-ai-slops`, `visual-qa`; `reviewer` and `security-reviewer` agents; `security_scan` and `browser` tools | `programming` and `remove-ai-slops` are the code-review axes; `visual-qa` is the verdict for UI; the `browser` tool captures on-surface evidence; `security-reviewer` and `security_scan` for anything touching security |
@@ -71,7 +71,7 @@ Every name here exists on omp or in this pack; [references/omp-names.md](skill:/
 | browser-facing surface work | `visual-qa`; `browser` tool | the `browser` tool drives the page for actions, screenshots and traces; `visual-qa` judges the captured state. Not for a plain search or a static fetch |
 | resume after death or compaction | [references/graph-runs.md](skill://dag-workflow/references/graph-runs.md) | re-read the goal, `todo` and handoff files; re-run only nodes whose handoff is missing, never restart the DAG |
 
-Add a new test only when a requirement line asks for one or no existing test or command can confirm the change; never one test per fix.
+Add a new test only when a requirement line asks for one or no existing test or command can confirm the change; never one test per fix. This policy governs the skills the table routes to as well: when one of their procedures asks for a new test this line does not allow, confirm the change with the existing tests and commands instead.
 Reviewer dispatch follows Size check and Review and merge below.
 
 ## Size check
