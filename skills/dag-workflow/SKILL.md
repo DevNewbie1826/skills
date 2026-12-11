@@ -22,22 +22,22 @@ Arm the goal first: one omp goal for the whole request. If `goal` is not in your
 
 ## The request
 
-1. Build a DAG over the whole context and history of the work, analyze it at maximum parallelism, and define from evidence the ideal state for the current problems and the main decision points. Size the analysis by the three questions in Size check: small work is one `scout` node, and only big work gets a full analysis DAG. Independent leaves that don't depend on the definition (translating a reference, for example) may start in this first DAG beside the analysis.
+1. Build a DAG over the code, docs and history the request touches, analyze it at maximum parallelism, and define from evidence the ideal state for the current problems and the main decision points. Size the analysis by the three questions in Size check: small work is one `scout` node, and only big work gets a full analysis DAG. Independent leaves that don't depend on the definition (translating a reference, for example) may start in this first DAG beside the analysis.
 2. From that definition, create a new git worktree. Create one only when the work changes a repository.
 3. Set concrete goals and work toward them.
 4. Run all the defined work as DAGs for maximum efficiency. Building a DAG follows the DAG reference (see DAGs).
-5. Implement it, and strictly include a device that confirms the implementation.
-6. Fix whatever needs fixing, and strictly include a device that confirms each fix.
-7. While doing so, verify that every requirement is met, rigorously and in full detail, with nothing skipped. A strict confirmation device follows the verification reference (see Confirmation devices).
-8. For UI/UX work, verify every `visual-qa` condition in full detail, nothing skipped. If `browser` is not in your tool list, capture through the repository's existing capture path instead and state that limit in the evidence.
+5. Implement it and confirm every requirement with a repeatable method and its real result (see Confirmation devices); a fix reuses the same method.
+6. Before the PR, self-check every requirement and fix every problem and small improvement inside the requirement in the same pass; nothing outside it.
+7. For UI/UX work, verify the `visual-qa` conditions the change touches. If `browser` is not in your tool list, capture through the repository's existing capture path instead and state that limit in the evidence.
 
 ## DAGs
 
 Build every DAG per [references/dag-construction.md](skill://dag-workflow/references/dag-construction.md): top-down to atomic tasks, bottom-up convergence through the direct parent, no skipped layer, no flat convergence, maximum parallelism.
-[references/dag-construction-ko.md](skill://dag-workflow/references/dag-construction-ko.md) is the owner's original. Open it only when the English is ambiguous or seems to differ; where the two differ, the Korean original governs.
+Size the DAG to the work: a request answered by the Size check as small uses one stage and no tree; the full procedure is for big work only.
 Run each DAG in the `eval` tool under the one goal: `workpool()` and `agent()` as [references/workflow.md](skill://dag-workflow/references/workflow.md) describes, staged as [references/graph-runs.md](skill://dag-workflow/references/graph-runs.md) describes.
-Every part with parallelism is a DAG, and its last node is its review.
-Fixes after a review are a DAG too, sized by the same three questions. A 1-2 line fix needs no DAG: make it, confirm it and commit it.
+Use one pool per stage; add an adversarial or completeness pool only when the request asks for an audit.
+Every part with parallelism is a DAG, and a DAG that ends in a PR is reviewed once, by the PR review.
+Fixes after a review are a DAG too, sized by the same three questions. A fix confined to one file or one root cause needs no DAG: make it, confirm it and commit it.
 An integration node that only collects and checks its children's results is a check inside the parent, not a separate node (section 4.3 of the DAG reference). Make it a separate node only when integrating needs its own execution, such as merging edits or running the tests over the combined result.
 
 ## Node prompts, run files and commits
@@ -58,19 +58,20 @@ Every name here exists on omp or in this pack; [references/omp-names.md](skill:/
 
 | work type | read and use | for what |
 | --- | --- | --- |
-| coding (patch, feature, bugfix, refactor) | `programming`, `tdd`, `debugging`, `git-master`, `remove-ai-slops`; `task` and `sonic` agents; `ast_grep`, `ast_edit`, `lsp` tools | `task` nodes own each change and its proof; `sonic` nodes take strictly mechanical edits; production code and tests under `programming` and `tdd`; `debugging` for crashes, wrong output or hangs, locked by a failing test; `ast_grep` and `ast_edit` for syntax-shaped search and codemods; `git-master` on every commit node; `remove-ai-slops` to cut slop behind regression tests |
+| coding (patch, feature, bugfix, refactor) | `programming`, `debugging`, `git-master`, `remove-ai-slops`; `task` and `sonic` agents; `ast_grep`, `ast_edit`, `lsp` tools | `task` nodes own each change and its proof; `sonic` nodes take strictly mechanical edits; production code and tests under `programming`; `debugging` for crashes, wrong output or hangs; `ast_grep` and `ast_edit` for syntax-shaped search and codemods; `git-master` on every commit node; `remove-ai-slops` to cut slop behind the existing tests |
 | research | `scout` agent; `web_search`, `read`, `grep` tools | `scout` nodes read and report, one per angle, and a review node checks each claim against its source |
-| design / UI | `frontend`, `visual-qa`, `programming`, `remove-ai-slops`, `git-master`; `task` agent; `browser` tool | `frontend` builds; `visual-qa` verifies every one of its conditions in full detail and owns the checklist; the `browser` tool drives the real page for QA; `programming` and `remove-ai-slops` guard the code |
+| design / UI | `frontend`, `visual-qa`, `programming`, `remove-ai-slops`, `git-master`; `task` agent; `browser` tool | `frontend` builds; `visual-qa` verifies the conditions the change touches and owns the checklist; the `browser` tool drives the real page for QA; `programming` and `remove-ai-slops` guard the code |
 | audit | `remove-ai-slops`, `frontend`, `visual-qa`, `programming`, `seo-html`; `scout` agent | the rule corpus is those skills' own rule sets, cited by id; collection and judging run as one DAG |
-| planning | `programming`, `remove-ai-slops`, plus the work type's own skill (`visual-qa` for design); `reviewer` agent | read `programming` and `remove-ai-slops` first so the plan carries real test and slop constraints; a `reviewer` node critiques a contested plan before the build |
+| planning | `programming`, `remove-ai-slops`, plus the work type's own skill (`visual-qa` for design); `reviewer` agent | read `programming` and `remove-ai-slops` first so the plan carries real slop constraints and only the tests the requirement names; a `reviewer` node critiques a contested plan before the build |
 | review | `programming`, `remove-ai-slops`, `visual-qa`; `reviewer` and `security-reviewer` agents; `security_scan` and `browser` tools | `programming` and `remove-ai-slops` are the code-review axes; `visual-qa` is the verdict for UI; the `browser` tool captures on-surface evidence; `security-reviewer` and `security_scan` for anything touching security |
-| cleanup | `remove-ai-slops`, `git-master` | remove dead code and slop behind regression tests, tear down worktrees and branches under git rules |
+| cleanup | `remove-ai-slops`, `git-master` | remove dead code and slop and confirm with the existing tests and commands, tear down worktrees and branches under git rules |
 | collection / corpus extraction | `programming`, `remove-ai-slops`, `visual-qa`, `frontend`; `scout` agent; `ast_grep` tool | collect in one DAG; extract by syntax shape with `ast_grep`; harvest the distilled rule sets before any raw corpus |
 | decision history | `lore`, `git-master` | record and read the constraints and rejected options behind a change |
 | multi-unit program | [references/graph-runs.md](skill://dag-workflow/references/graph-runs.md) | one goal for the program with one phase per unit, one build DAG per wave |
 | browser-facing surface work | `visual-qa`; `browser` tool | the `browser` tool drives the page for actions, screenshots and traces; `visual-qa` judges the captured state. Not for a plain search or a static fetch |
 | resume after death or compaction | [references/graph-runs.md](skill://dag-workflow/references/graph-runs.md) | re-read the goal, `todo` and handoff files; re-run only nodes whose handoff is missing, never restart the DAG |
 
+Add a new test only when a requirement line asks for one or no existing test or command can confirm the change; never one test per fix. This policy governs the skills the table routes to as well: when one of their procedures asks for a new test this line does not allow, confirm the change with the existing tests and commands instead.
 Reviewer dispatch follows Size check and Review and merge below.
 
 ## Size check
@@ -88,15 +89,20 @@ When unsure, go one level up.
 ## Review and merge
 
 The end of the work opens a PR. Its body carries the evidence: commands, exit codes, results and unverified items. Keep no receipts and no ledger.
+Measurement scripts, reports and logs stay out of the PR diff and are not reviewed.
 Small work puts its self-review in the PR body.
 Big work goes to the `reviewer` agent, which reviews endlessly until APPROVED. There's no round cap, and APPROVED is the only end.
 Round 1 reviews the whole PR to the end and lists every problem at once.
-Fixes for the cited problems go back to the start of this method, sized as in DAGs: they run as a DAG whose last node is the next round, or, for a 1-2 line fix, are made, confirmed and committed directly before the next round.
+Before fixing, check each cited problem against A and B; one that fails them is not fixed, and its reason goes into the next round's request.
+Fixes for the cited problems go back to the start of this method, sized as in DAGs: they run as a DAG whose last node is the next round, or, for a fix confined to one file or one root cause, are made, confirmed and committed directly before the next round.
+Fix each problem at its root cause; when a re-check finds the same problem or a problem made by an earlier fix, undo that earlier fix and redo it at the layer that owns the data instead of adding another patch.
 From round 2 on, only the fixed parts are reviewed. There's no final full review.
+A re-check reports only on the fixed parts; a new finding outside them counts only if it is an unmet requirement line.
 A blocker is one of two things, and only with proof (a reproduce command, or the exact code line and path):
 - A. A plan violation: a requirement not met, or a must-hold condition the plan lists broken.
-- B. A proven real defect of any kind: security hole, data loss, secret leak, crash, wrong result.
+- B. A defect this diff introduces or newly exposes, reached from a real entry point (API, UI action, job, process start or stop, operator action) with realistic input, and not the same on base. A defect that is the same on base is listed, never fixed.
 Anything without proof is a note. There is no default-conditions list.
+Missing tests, weak assertions, hardening and nice-to-haves are never blockers unless a requirement line asks for them.
 A reviewer who doubts the evidence re-runs the command itself.
 Evidence typos are notes, never a loop. Evidence alone never causes a review loop.
 After APPROVED (or the small-work self-review), merge that PR at the reviewed head, then remove the worktree.
