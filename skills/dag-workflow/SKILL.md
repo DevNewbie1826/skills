@@ -92,15 +92,18 @@ The end of the work opens a PR. Its body carries the evidence: commands, exit co
 Measurement scripts, reports and logs stay out of the PR diff and are not reviewed.
 Small work puts its self-review in the PR body.
 Big work goes to the `reviewer` agent, which reviews endlessly until APPROVED. There's no round cap, and APPROVED is the only end.
+Every reviewer runs in its own disposable clone of the PR head, never with the author's worktree as its working directory.
 Round 1 reviews the whole PR to the end and lists every problem at once.
 Before fixing, check each cited problem against A and B; one that fails them is not fixed, and its reason goes into the next round's request.
 Fixes for the cited problems go back to the start of this method, sized as in DAGs: they run as a DAG whose last node is the next round, or, for a fix confined to one file or one root cause, are made, confirmed and committed directly before the next round.
 Fix each problem at its root cause; when a re-check finds the same problem or a problem made by an earlier fix, undo that earlier fix and redo it at the layer that owns the data instead of adding another patch.
+Commit a new test only when a requirement line names that test; otherwise the reproduction stays in the review or re-check text, not in the PR.
 From round 2 on, only the fixed parts are reviewed. There's no final full review.
 A re-check reports only on the fixed parts; a new finding outside them counts only if it is an unmet requirement line.
 A blocker is one of two things, and only with proof (a reproduce command, or the exact code line and path):
 - A. A plan violation: a requirement not met, or a must-hold condition the plan lists broken.
 - B. A defect this diff introduces or newly exposes, reached from a real entry point (API, UI action, job, process start or stop, operator action) with realistic input, and not the same on base. A defect that is the same on base is listed, never fixed.
+Bytes or values from an external provider count as realistic only when a committed wire fixture, a captured live log, or the provider's own documentation shows that provider sending them; a protocol specification alone is not that evidence, and a stub playing a provider is valid proof only for inputs that pass this test.
 Anything without proof is a note. There is no default-conditions list.
 Missing tests, weak assertions, hardening and nice-to-haves are never blockers unless a requirement line asks for them.
 A reviewer who doubts the evidence re-runs the command itself.
